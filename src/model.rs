@@ -7,7 +7,7 @@ use email_address::EmailAddress;
 use serde::{Serialize, Deserialize, Deserializer};
 use anyhow::ensure;
 use base64::Engine;
-use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
+use jiff::{fmt::temporal::DateTimeParser, tz::Offset, Timestamp};
 use uuid::Uuid;
 use crate::cli::OneTimePassword;
 
@@ -309,9 +309,9 @@ pub struct Record {
     pub thumbnail_uri: Option<Url>,
     #[serde(rename = "creationTime", default)]
     // Essential Toolsだと欠けている
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
     #[serde(rename = "lastModificationTime", deserialize_with = "fallback_to_utc")]
-    updated_at: DateTime<Utc>,
+    updated_at: Timestamp,
     pub random_order: i32,
     pub visits: i32,
     pub rating: f64,
@@ -324,27 +324,23 @@ pub struct Record {
 
 /// Essential Toolsだとタイムゾーンが欠けているのでパースに失敗する (?!)
 /// see: <https://github.com/Neos-Metaverse/NeosPublic/issues/3714>
-fn fallback_to_utc<'de, D>(deserializer: D) -> Result<DateTime<Utc>, D::Error>
+fn fallback_to_utc<'de, D>(deserializer: D) -> Result<Timestamp, D::Error>
     where
         D: Deserializer<'de>,
 {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    /// see <https://users.rust-lang.org/t/serde-clone-deserializer/49568/3>
-    enum LocalHack {
-        WithTimeZone(DateTime<Utc>),
-        WithoutTimeZone(NaiveDateTime),
-    }
+    use serde::de::Error;
 
-    let utc_date_time = match LocalHack::deserialize(deserializer)? {
-        LocalHack::WithTimeZone(utc_date_time) => utc_date_time,
-        LocalHack::WithoutTimeZone(naive_date_time) => {
-            let dt = naive_date_time;
-            Utc.from_local_datetime(&dt).unwrap()
-        }
-    };
-
-    Ok(utc_date_time)
+    let value = String::deserialize(deserializer)?;
+    let pieces = DateTimeParser::new()
+        .parse_pieces(&value)
+        .map_err(D::Error::custom)?;
+    let time = pieces
+        .time()
+        .ok_or_else(|| D::Error::custom("expected a date and time"))?;
+    let offset = pieces.to_numeric_offset().unwrap_or(Offset::UTC);
+    offset
+        .to_timestamp(pieces.date().to_datetime(time))
+        .map_err(D::Error::custom)
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -352,14 +348,14 @@ pub struct Submission {
     id: String,
     owner_id: UserId,
     target_record_id: RecordId,
-    submission_time: DateTime<Utc>,
+    submission_time: Timestamp,
     submitted_by_id: String,
     submitted_by_name: String,
     #[serde(rename = "featured")]
     is_featured: bool,
     featured_by_user_id: String,
     #[serde(default)]
-    featured_timestamp: Option<DateTime<Utc>>
+    featured_timestamp: Option<Timestamp>
 }
 
 #[derive(Deserialize, Serialize)]
@@ -382,9 +378,9 @@ pub struct DirectoryMetadata {
     is_listed: bool,
     is_deleted: bool,
     #[serde(rename = "creationTime")]
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     #[serde(rename = "lastModificationTime")]
-    updated_at: DateTime<Utc>,
+    updated_at: Timestamp,
 
 }
 
@@ -461,6 +457,34 @@ mod record_tests {
             "randomOrder": 0, "visits": 0, "rating": 0.0,
             "version": {"globalVersion": 7, "localVersion": 3, "lastModifyingUserId": "U-test"}
         })
+    }
+
+    #[test]
+    fn record_timestamps_round_trip_in_utc() {
+        let utc = "2026-10-11T00:00:00.1234567Z";
+        for value in [
+            utc,
+            "2026-10-11T09:00:00.1234567+09:00",
+            "2026-10-11T00:00:00.1234567",
+        ] {
+            let mut json = record_json();
+            json["creationTime"] = serde_json::json!("2026-10-11T09:00:00.1234567+09:00");
+            json["lastModificationTime"] = serde_json::json!(value);
+            let record: Record = serde_json::from_value(json).unwrap();
+            let output = serde_json::to_value(record).unwrap();
+            assert_eq!(output["creationTime"], utc);
+            assert_eq!(output["lastModificationTime"], utc);
+        }
+
+        for value in [
+            "2026-10-11",
+            "2026-02-30T00:00:00",
+            "2026-10-11T00:00:00+09:99",
+        ] {
+            let mut json = record_json();
+            json["lastModificationTime"] = serde_json::json!(value);
+            assert!(serde_json::from_value::<Record>(json).is_err(), "accepted {value}");
+        }
     }
 
     #[test]

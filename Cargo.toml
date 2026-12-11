@@ -2,7 +2,7 @@
 name = "reinventory-manager"
 version = "0.2.3"
 edition = "2021"
-rust-version = "1.78.0"
+rust-version = "1.85.0"
 authors = [
     "KisaragiEffective <kisaragi.effective@gmail.com>",
     "kisaragi marine <kisaragi.marine@gmail.com>",
@@ -19,11 +19,11 @@ categories = ["command-line-utilities"]
 [dependencies]
 anyhow = "1.0.82"
 base64 = "0.23.0"
-chrono = { version = "0.4.38", features = ["serde"] }
 clap = { version = "4.5.4", features = ["derive"] }
 derive_more = { version = "2.0.0", features = ["from_str", "display"] }
 email_address = "=0.2.10"
 fern = { version = "0.7.1", features = ["colored"] }
+jiff = { version = "1.1.1", features = ["serde"] }
 log = "0.4.21"
 once_cell = "1.19.0"
 reqwest = { version = "0.13.0", default-features = false, features = ["json"] }
