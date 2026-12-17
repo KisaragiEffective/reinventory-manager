@@ -1,8 +1,8 @@
 [package]
 name = "reinventory-manager"
 version = "0.2.3"
-edition = "2021"
-rust-version = "1.85.0"
+edition = "2024"
+rust-version = "1.100.0"
 authors = [
     "KisaragiEffective <kisaragi.effective@gmail.com>",
     "kisaragi marine <kisaragi.marine@gmail.com>",
