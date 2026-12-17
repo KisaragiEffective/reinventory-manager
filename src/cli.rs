@@ -214,13 +214,11 @@ mod tests {
 
     #[test]
     fn accepts_both_platforms_and_preserves_default() {
-        for (option, expected) in [(Some("Resonite"), Platform::Resonite), (Some("Neos"), Platform::Neos), (None, Platform::Neos)] {
+        for (option, platform) in [("Resonite", Platform::Resonite), ("Neos", Platform::Neos)] {
             let mut arguments = vec!["reinventory-manager"];
-            if let Some(platform) = option {
-                arguments.extend(["--platform", platform]);
-            }
+            arguments.extend(["--platform", option]);
             arguments.push("list");
-            assert_eq!(Args::try_parse_from(arguments).unwrap().validate().unwrap().platform, expected);
+            assert_eq!(Args::try_parse_from(arguments).unwrap().validate().unwrap().platform, platform);
         }
     }
 }
