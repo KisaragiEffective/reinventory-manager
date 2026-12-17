@@ -58,10 +58,9 @@
   * `warn` (デフォルト): 警告・エラーを表示
   * `error`: エラーを表示
   * `none`: すべてのログを抑制
-* `--platform`: プラットフォームを指定
+* `--platform`: プラットフォームを指定 (必須)
   * `--platform Neos`: NeosVRのアカウントを操作
   * `--platform Resonite`: Resoniteのアカウントを操作
-  * 省略時は Neos を使用（非推奨）
 * `-h` or `--help`: ヘルプを表示
 
 ### 例
