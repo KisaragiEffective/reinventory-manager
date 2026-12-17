@@ -28,7 +28,7 @@ pub struct Args {
     #[clap(short, long = "color", default_value_t = ColorPolicy::Auto)]
     color_policy: ColorPolicy,
     #[clap(long)]
-    platform: Option<Platform>,
+    platform: Platform,
     #[clap(subcommand)]
     sub_command: ToolSubCommand,
 }
@@ -111,11 +111,7 @@ impl Args {
             ColorPolicy::Never => false
         };
 
-        let platform = self.platform.unwrap_or_else(|| {
-            warn!("Deprecated (implicitly implying --platform): in the next major version, the --platform flag would be require to set manually.\
-                To fix this warning, include `--platform Neos` your command line.");
-            Platform::Neos
-        });
+        let platform = self.platform;
 
         Ok(AfterArgs {
             login_info,
